@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zigchain-{{ item.name }}
+  namespace: {{ namespace }}
+  labels:
+    app: zigchain
+    node: {{ item.name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: zigchain
+      node: {{ item.name }}
+  template:
+    metadata:
+      labels:
+        app: zigchain
+        node: {{ item.name }}
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: {{ item.k3s_node }}
+      containers:
+        - name: zigchain-{{ item.name }}
+          image: {{ global.image }}
+          imagePullPolicy: {{ global.pull_policy }}
+          args: {{ (item.args | default(global.args)) | to_yaml | trim }}
+          env:
+{% set node_env = item.env | default(global.env) %}
+{% for key, value in node_env.items() %}
+            - name: {{ key }}
+              value: "{{ value }}"
+{% endfor %}
+          ports:
+            - containerPort: {{ item.ports.rpc }}
+            - containerPort: {{ item.ports.lcd }}
+            - containerPort: {{ item.ports.p2p }}
+            - containerPort: {{ item.ports.grpc }}
+          resources:
+{{ (item.resources | default(global.resources)) | to_yaml | indent(12, true) }}
+          volumeMounts:
+            - name: zigchain-data
+              mountPath: /zigchain
+      volumes:
+        - name: zigchain-data
+          hostPath:
+            path: {{ item.storage.path }}
+            type: DirectoryOrCreate

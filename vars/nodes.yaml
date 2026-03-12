@@ -1,0 +1,63 @@
+global:
+  namespace: zigchain-remote
+  image: bilal0055/zigchain-node-cosmovisor:v3.0.0-cosmovisor
+  pull_policy: Always
+
+  env:
+    DAEMON_NAME: "zigchaind"
+    DAEMON_HOME: "/zigchain"
+    DAEMON_ALLOW_DOWNLOAD_BINARIES: "true"
+    DAEMON_RESTART_AFTER_UPGRADE: "true"
+    DAEMON_POLL_INTERVAL: "300ms"
+    UNSAFE_SKIP_BACKUP: "false"
+
+  args:
+    - "run"
+    - "start"
+    - "--minimum-gas-prices"
+    - "0.0025uzig"
+
+  resources:
+    requests:
+      memory: "2Gi"
+      cpu: "500m"
+    limits:
+      memory: "4Gi"
+      cpu: "2000m"
+
+nodes:
+  - name: node4
+    enabled: true
+    k3s_node: udo-nodes-architecture-03
+
+    env:
+      DAEMON_NAME: "zigchaind"
+      DAEMON_HOME: "/zigchain"
+      DAEMON_ALLOW_DOWNLOAD_BINARIES: "true"
+      DAEMON_RESTART_AFTER_UPGRADE: "true"
+      DAEMON_POLL_INTERVAL: "300ms"
+      UNSAFE_SKIP_BACKUP: "false"
+
+    args:
+      - "run"
+      - "start"
+      - "--home"
+      - "/zigchain"
+      - "--minimum-gas-prices"
+      - "0.0025uzig"
+
+    ports:
+      rpc: 26677
+      lcd: 1517
+      p2p: 26676
+      grpc: 9093
+      metrics: 26660
+
+    nodeports:
+      rpc: 30677
+      lcd: 31517
+      p2p: 30676
+      grpc: 30093
+
+    storage:
+      path: /root/.zigchain-node4

@@ -1,0 +1,42 @@
+- name: Deploy ZigChain Nodes (Remote)
+  hosts: k3s_master
+  vars_files:
+    - ../vars/nodes.yaml
+
+  tasks:
+    - name: Create namespace
+      command: kubectl create namespace {{ namespace }}
+      register: ns_result
+      failed_when: ns_result.rc != 0 and 'already exists' not in ns_result.stderr
+
+    - name: Generate deployment manifests
+      template:
+        src: ../templates/deployment.yaml.j2
+        dest: /tmp/zigchain-{{ item.name }}-deployment.yaml
+      loop: "{{ nodes | selectattr('enabled', 'equalto', true) | list }}"
+
+    - name: Generate service manifests
+      template:
+        src: ../templates/service.yaml.j2
+        dest: /tmp/zigchain-{{ item.name }}-service.yaml
+      loop: "{{ nodes | selectattr('enabled', 'equalto', true) | list }}"
+
+    - name: Apply deployments
+      command: kubectl apply -f /tmp/zigchain-{{ item.name }}-deployment.yaml
+      loop: "{{ nodes | selectattr('enabled', 'equalto', true) | list }}"
+
+    - name: Apply services
+      command: kubectl apply -f /tmp/zigchain-{{ item.name }}-service.yaml
+      loop: "{{ nodes | selectattr('enabled', 'equalto', true) | list }}"
+
+    - name: Wait for pods to be ready
+      command: kubectl rollout status deployment/zigchain-{{ item.name }} -n {{ namespace }} --timeout=120s
+      loop: "{{ nodes | selectattr('enabled', 'equalto', true) | list }}"
+
+    - name: Show pod status
+      command: kubectl get pods -n {{ namespace }} -o wide
+      register: pod_status
+
+    - name: Print pod status
+      debug:
+        msg: "{{ pod_status.stdout }}"
